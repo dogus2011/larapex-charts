@@ -5,6 +5,7 @@ namespace ArielMejiaDev\LarapexCharts;
 use App\Console\Commands\ChartMakeCommand;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Blade;
 
 class LarapexChartsServiceProvider extends ServiceProvider
 {
@@ -56,6 +57,12 @@ class LarapexChartsServiceProvider extends ServiceProvider
         $this->publishes([
             $this->packageBasePath('stubs/stubs') => base_path('stubs')
         ], 'larapex-charts-stubs');
+
+        // Register Blade directive to include ApexCharts CDN script once, deferred
+        Blade::directive('apexchartscdn', function () {
+            $src = \ArielMejiaDev\LarapexCharts\LarapexChart::cdn();
+            return "<?php if (!defined('__LARAPEX_CHARTS_CDN_LOADED__')) { define('__LARAPEX_CHARTS_CDN_LOADED__', true); echo '<script src=\\'{$src}\\' defer onload=\\"document.dispatchEvent(new Event(\\'apexcharts:loaded\\'))\\"></script>'; } ?>";
+        });
 
     }
 
