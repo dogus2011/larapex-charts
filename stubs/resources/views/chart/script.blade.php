@@ -1,5 +1,8 @@
 <script>
-    var options =
+    // Delay chart initialization until ApexCharts is loaded (and optionally until visible)
+    (function() {
+        function initChart() {
+            var options =
     {
         chart: {
             type: '{!! $chart->type() !!}',
@@ -41,9 +44,42 @@
         legend: {
             show: {!! $chart->showLegend() !!}
         }
-    }
+    };
 
-    var chart = new ApexCharts(document.querySelector("#{!! $chart->id() !!}"), options);
-    chart.render();
+            var el = document.querySelector("#{!! $chart->id() !!}");
+            if (!el) return;
+            var chart = new ApexCharts(el, options);
+            chart.render();
+        }
 
+        function onApexLoaded(cb) {
+            if (window.ApexCharts) { cb(); return; }
+            document.addEventListener('apexcharts:loaded', function handler() {
+                document.removeEventListener('apexcharts:loaded', handler);
+                cb();
+            });
+        }
+
+        @if(method_exists($chart, 'lazy') && $chart->lazy())
+        // Lazy: wait until the element is visible using IntersectionObserver
+        var targetEl = document.querySelector("#{!! $chart->id() !!}");
+        if (targetEl && 'IntersectionObserver' in window) {
+            var once = false;
+            var io = new IntersectionObserver(function(entries) {
+                entries.forEach(function(entry) {
+                    if (!once && entry.isIntersecting) {
+                        once = true;
+                        io.disconnect();
+                        onApexLoaded(initChart);
+                    }
+                });
+            }, { rootMargin: '200px' });
+            io.observe(targetEl);
+        } else {
+            onApexLoaded(initChart);
+        }
+        @else
+        onApexLoaded(initChart);
+        @endif
+    })();
 </script>

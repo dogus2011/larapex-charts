@@ -41,6 +41,7 @@ class LarapexChart
     protected string $dataLabels;
     protected string $theme = 'light';
     protected string $sparkline;
+    protected bool $lazy = false;
     private string $chartLetters = 'abcdefghijklmnopqrstuvwxyz';
 
     /*
@@ -273,6 +274,12 @@ class LarapexChart
         return $this;
     }
 
+    public function setLazy(bool $lazy = true): LarapexChart
+    {
+        $this->lazy = $lazy;
+        return $this;
+    }
+
     public function setStacked(bool $stacked = true): LarapexChart
     {
         $this->stacked = $stacked;
@@ -301,7 +308,11 @@ class LarapexChart
 
     public function container(): mixed
     {
-        return View::make('larapex-charts::chart.container', ['id' => $this->id()]);
+        return View::make('larapex-charts::chart.container', [
+            'id' => $this->id(),
+            'width' => $this->width(),
+            'height' => $this->height(),
+        ]);
     }
 
     public function script(): mixed
@@ -311,7 +322,8 @@ class LarapexChart
 
     public static function cdn() :string
     {
-        return 'https://cdn.jsdelivr.net/npm/apexcharts';
+        $customCdn = function_exists('config') ? config('larapex-charts.cdn_url') : null;
+        return $customCdn ?: 'https://cdn.jsdelivr.net/npm/apexcharts';
     }
 
     public function id(): string
@@ -424,6 +436,11 @@ class LarapexChart
         return $this->stacked;
     }
 
+    public function lazy(): bool
+    {
+        return $this->lazy;
+    }
+
     public function showLegend(): string
     {
         return $this->showLegend ? 'true' : 'false';
@@ -444,9 +461,9 @@ class LarapexChart
                 'width' => $this->width(),
                 'toolbar' => json_decode($this->toolbar()),
                 'zoom' => json_decode($this->zoom()),
-                'fontFamily' => json_decode($this->fontFamily()),
+                'fontFamily' => $this->fontFamily(),
                 'foreColor' => $this->foreColor(),
-                'sparkline' => $this->sparkline(),
+                'sparkline' => json_decode($this->sparkline()),
                 'stacked' => $this->stacked(),
             ],
             'plotOptions' => [
