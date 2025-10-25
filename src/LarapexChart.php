@@ -41,6 +41,7 @@ class LarapexChart
     protected string $dataLabels;
     protected string $theme = 'light';
     protected string $sparkline;
+    protected bool $lazy = false;
     private string $chartLetters = 'abcdefghijklmnopqrstuvwxyz';
 
     /*
@@ -273,6 +274,12 @@ class LarapexChart
         return $this;
     }
 
+    public function setLazy(bool $enabled = true): LarapexChart
+    {
+        $this->lazy = $enabled;
+        return $this;
+    }
+
     public function setStacked(bool $stacked = true): LarapexChart
     {
         $this->stacked = $stacked;
@@ -312,6 +319,40 @@ class LarapexChart
     public static function cdn() :string
     {
         return 'https://cdn.jsdelivr.net/npm/apexcharts';
+    }
+
+    /**
+     * Render a single CDN script tag for ApexCharts with defer by default.
+     */
+    public static function renderCdnScript(array $attributes = []) :string
+    {
+        $defaultSrc = config('larapex-charts.cdn_url_min', static::cdn());
+        $src = $attributes['src'] ?? $defaultSrc;
+        $defer = array_key_exists('defer', $attributes) ? (bool) $attributes['defer'] : true;
+        $crossorigin = $attributes['crossorigin'] ?? 'anonymous';
+
+        $src = htmlspecialchars($src, ENT_QUOTES, 'UTF-8');
+        $crossorigin = htmlspecialchars($crossorigin, ENT_QUOTES, 'UTF-8');
+        $deferBool = $defer ? 'true' : 'false';
+
+        $bootstrap = <<<JS
+(function(){
+  if (window.ApexCharts || document.getElementById('apexcharts-cdn-script')) { return; }
+  var s = document.createElement('script');
+  s.id = 'apexcharts-cdn-script';
+  s.src = '{$src}';
+  s.crossOrigin = '{$crossorigin}';
+  if ({$deferBool}) s.defer = true;
+  s.onload = function(){
+    try{var q=window.__apexchartsRenderQueue__||[];window.__apexchartsRenderQueue__=[];for(var i=0;i<q.length;i++){q[i]();}}catch(e){}
+  };
+  (document.head||document.body).appendChild(s);
+})();
+JS;
+
+        $bootstrap = htmlspecialchars($bootstrap, ENT_QUOTES, 'UTF-8');
+
+        return "<script>{$bootstrap}</script>";
     }
 
     public function id(): string
@@ -417,6 +458,11 @@ class LarapexChart
     public function sparkline(): bool|string
     {
         return $this->sparkline;
+    }
+
+    public function lazy(): bool
+    {
+        return $this->lazy;
     }
 
     public function stacked(): bool
