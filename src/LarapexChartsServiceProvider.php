@@ -3,6 +3,7 @@
 namespace ArielMejiaDev\LarapexCharts;
 
 use App\Console\Commands\ChartMakeCommand;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\ServiceProvider;
 
@@ -36,6 +37,11 @@ class LarapexChartsServiceProvider extends ServiceProvider
     public function boot()
     {
         $this->loadViewsFrom($this->packageBasePath('stubs/resources/views'), 'larapex-charts');
+
+        // Blade directive to include ApexCharts CDN once with defer and queue flush
+        Blade::directive('apexchartscdn', function ($expression) {
+            return '<?php echo \\ArielMejiaDev\\LarapexCharts\\LarapexChart::renderCdnScript(' . ($expression ?: '[]') . '); ?>';
+        });
 
         $this->publishes([
             $this->packageBasePath('stubs/public') => public_path('vendor/larapex-charts')
